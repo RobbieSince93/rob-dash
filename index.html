@@ -2918,6 +2918,10 @@
         <a class="nav-item" onclick="showPage('macrotracker')">
           <span class="nav-icon">🍽</span> Macro Tracker
         </a>
+        <a class="nav-item" onclick="showPage('resale')">
+          <span class="nav-icon">🃏</span> Resale Tracker
+          <span class="nav-badge" id="badge-resale-items">0</span>
+        </a>
         <a class="nav-item" onclick="showPage('settings')">
           <span class="nav-icon">⚙</span> Settings
         </a>
@@ -5019,6 +5023,157 @@
         sandbox="allow-scripts allow-modals allow-downloads allow-same-origin allow-popups"></iframe>
     </div>
 
+
+    <!-- ─── RESALE TRACKER PAGE ─── -->
+    <div class="page" id="page-resale">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Resale <span>Tracker</span></div>
+          <div class="page-subtitle">Buy / sell log · profit split · watchlist · 30-day challenge · crypto &amp; stock allocation</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-primary btn-sm" onclick="rsOpenAddItemModal()">+ Log sale</button>
+          <button class="btn btn-secondary btn-sm" onclick="rsOpenWatchlistModal()">+ Watchlist item</button>
+        </div>
+      </div>
+
+      <div class="tabs" style="margin-bottom:16px">
+        <button class="tab-btn active" id="rs-tab-dashboard" onclick="rsSwitchTab('dashboard')">Dashboard</button>
+        <button class="tab-btn" id="rs-tab-log" onclick="rsSwitchTab('log')">Item Log</button>
+        <button class="tab-btn" id="rs-tab-watchlist" onclick="rsSwitchTab('watchlist')">Watchlist</button>
+        <button class="tab-btn" id="rs-tab-challenge" onclick="rsSwitchTab('challenge')">30-Day Challenge</button>
+        <button class="tab-btn" id="rs-tab-alloc" onclick="rsSwitchTab('alloc')">Allocation</button>
+      </div>
+
+      <div id="rs-view-dashboard">
+        <div class="overview-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:16px" id="rs-kpi-grid"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div class="section-panel">
+            <div class="section-header"><div class="section-title">Profit Split</div></div>
+            <div id="rs-split-body" style="padding:12px 20px"></div>
+          </div>
+          <div class="section-panel">
+            <div class="section-header"><div class="section-title">Monthly Profit (this year)</div></div>
+            <div id="rs-monthly-body" style="padding:12px 20px"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="rs-view-log" style="display:none">
+        <div class="section-panel"><div id="rs-log-body"></div></div>
+      </div>
+
+      <div id="rs-view-watchlist" style="display:none">
+        <div class="section-panel"><div id="rs-watchlist-body"></div></div>
+      </div>
+
+      <div id="rs-view-challenge" style="display:none">
+        <div class="section-panel">
+          <div style="padding:14px 20px;border-bottom:1px solid var(--border);font-size:12px;color:var(--text2)">Goal: prove out real ROI data by working the business daily for 30 days straight. Check off each day.</div>
+          <div id="rs-challenge-grid" style="padding:12px 20px;display:grid;grid-template-columns:repeat(5,1fr);gap:8px"></div>
+          <div id="rs-challenge-stats" style="padding:0 20px 14px"></div>
+        </div>
+      </div>
+
+      <div id="rs-view-alloc" style="display:none">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div class="section-panel">
+            <div class="section-header"><div class="section-title">Crypto Allocation (from profit)</div></div>
+            <div id="rs-crypto-body" style="padding:12px 20px"></div>
+          </div>
+          <div class="section-panel">
+            <div class="section-header"><div class="section-title">Stock / ETF Allocation (from profit)</div></div>
+            <div id="rs-stock-body" style="padding:12px 20px"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Add/Edit Item Modal -->
+      <div class="modal-overlay" id="rs-add-modal">
+        <div class="modal" style="width:500px">
+          <div class="modal-header">
+            <div class="modal-title" id="rs-add-modal-title">Log Sale / Purchase</div>
+            <div class="modal-close" onclick="rsCloseAddItemModal()">✕</div>
+          </div>
+          <div class="modal-body">
+            <div class="form-row-2">
+              <div><label class="form-label">Item name</label><input class="form-input" id="rs-item-name" placeholder="e.g. Mega Gengar ex SIR"></div>
+              <div><label class="form-label">Category</label>
+                <select class="form-input" id="rs-item-category">
+                  <option>TCG - Pokemon</option><option>TCG - One Piece</option><option>Electronics</option><option>Clothing</option><option>Other</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row-2">
+              <div><label class="form-label">Source</label><input class="form-input" id="rs-item-source" placeholder="eBay, Discord, etc."></div>
+              <div><label class="form-label">Date acquired</label><input class="form-input" id="rs-item-date-acq" type="date"></div>
+            </div>
+            <div class="form-row-2">
+              <div><label class="form-label">Cost basis ($)</label><input class="form-input" id="rs-item-cost" type="number" step="0.01" placeholder="45.00"></div>
+              <div><label class="form-label">Grading cost ($)</label><input class="form-input" id="rs-item-grade" type="number" step="0.01" placeholder="0"></div>
+            </div>
+            <div class="form-row-2">
+              <div><label class="form-label">Other fees ($)</label><input class="form-input" id="rs-item-fees" type="number" step="0.01" placeholder="0"></div>
+              <div><label class="form-label">Status</label>
+                <select class="form-input" id="rs-item-status" onchange="rsToggleSoldFields()">
+                  <option value="Active">Active (holding)</option>
+                  <option value="Listed">Listed</option>
+                  <option value="Sold">Sold</option>
+                </select>
+              </div>
+            </div>
+            <div id="rs-sold-fields">
+              <div class="form-row-2">
+                <div><label class="form-label">Date sold</label><input class="form-input" id="rs-item-date-sold" type="date"></div>
+                <div><label class="form-label">Sale price ($)</label><input class="form-input" id="rs-item-sale" type="number" step="0.01" placeholder="150.00"></div>
+              </div>
+              <div class="form-row-2">
+                <div><label class="form-label">Marketplace fee % <span style="font-size:10px;color:var(--text3)">(0 for private/cash sales)</span></label><input class="form-input" id="rs-item-fee-pct" type="number" step="0.01" min="0" max="1" placeholder="0 = no fee · eBay ≈ 0.13" value=""></div>
+                <div><label class="form-label">Shipping cost ($)</label><input class="form-input" id="rs-item-ship" type="number" step="0.01" placeholder="8.50"></div>
+              </div>
+            </div>
+            <div><label class="form-label">Notes</label><input class="form-input" id="rs-item-notes" placeholder="Optional"></div>
+            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+              <button class="btn btn-secondary btn-sm" onclick="rsCloseAddItemModal()">Cancel</button>
+              <button class="btn btn-primary btn-sm" onclick="rsSaveItem()">Save</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Watchlist Modal -->
+      <div class="modal-overlay" id="rs-watch-modal">
+        <div class="modal" style="width:480px">
+          <div class="modal-header">
+            <div class="modal-title">Add to Watchlist</div>
+            <div class="modal-close" onclick="document.getElementById('rs-watch-modal').classList.remove('open')">✕</div>
+          </div>
+          <div class="modal-body">
+            <div class="form-row-2">
+              <div><label class="form-label">Item</label><input class="form-input" id="rs-w-item" placeholder="e.g. Garmin Instinct 2"></div>
+              <div><label class="form-label">Category</label><input class="form-input" id="rs-w-cat" placeholder="Electronics"></div>
+            </div>
+            <div class="form-row-2">
+              <div><label class="form-label">Platform / Source</label><input class="form-input" id="rs-w-src" placeholder="eBay, Perks at Work…"></div>
+              <div><label class="form-label">Asking price ($)</label><input class="form-input" id="rs-w-ask" type="number" step="0.01"></div>
+            </div>
+            <div class="form-row-2">
+              <div><label class="form-label">Target buy price ($)</label><input class="form-input" id="rs-w-target" type="number" step="0.01"></div>
+              <div><label class="form-label">Est. resale value ($)</label><input class="form-input" id="rs-w-resale" type="number" step="0.01"></div>
+            </div>
+            <div class="form-row-2">
+              <div><label class="form-label">Est. fee %</label><input class="form-input" id="rs-w-fee" type="number" step="0.01" min="0" max="1" placeholder="0 = no fee · eBay ≈ 0.13" value="0"></div>
+              <div><label class="form-label">Notes</label><input class="form-input" id="rs-w-notes"></div>
+            </div>
+            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+              <button class="btn btn-secondary btn-sm" onclick="document.getElementById('rs-watch-modal').classList.remove('open')">Cancel</button>
+              <button class="btn btn-primary btn-sm" onclick="rsSaveWatchItem()">Add to watchlist</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- ─── LIVE SPORTS PAGE ─── -->
     <div class="page" id="page-livesports">
       <div class="page-header">
@@ -7015,12 +7170,13 @@ function showPage(name) {
   if (name === 'fitplan' && typeof fplEnsureInit === 'function') fplEnsureInit();
   if (name === 'livesports' && typeof spEnsureInit === 'function') spEnsureInit();
   if (name === 'polymarket' && typeof pmEnsureInit === 'function') pmEnsureInit();
+  if (name === 'resale' && typeof rsRenderAll === 'function') rsRenderAll();
   renderAll();
 }
 
 // ── Mobile nav ──────────────────────────────────────────────
 var MNAV_PAGES = ['overview','cash','bankaccount','billtracker','fitness',
-  'crypto','tcg','income','bills','books','goals','debtplanner','ahf','neteng','aplus','nexus','cybertools','macrotracker','devops','yearplan','fitplan','settings','livesports',
+  'crypto','tcg','income','bills','books','goals','debtplanner','ahf','neteng','aplus','nexus','cybertools','macrotracker','resale','devops','yearplan','fitplan','settings','livesports',
   'liveprices','cashflow','dashboard','analytics','fi','forecast'];
 
 function mnavGo(name, btn) {
@@ -7046,6 +7202,7 @@ function mnavGo(name, btn) {
   if (name === 'fitplan' && typeof fplEnsureInit === 'function') fplEnsureInit();
   if (name === 'livesports' && typeof spEnsureInit === 'function') spEnsureInit();
   if (name === 'polymarket' && typeof pmEnsureInit === 'function') pmEnsureInit();
+  if (name === 'resale' && typeof rsRenderAll === 'function') rsRenderAll();
   renderAll();
 }
 
@@ -9019,6 +9176,8 @@ function updateBadges() {
   document.getElementById('badge-tcg-count').textContent     = DB.get('tcg').length;
   document.getElementById('badge-income-count').textContent  = DB.get('income').length;
   document.getElementById('badge-bills-count').textContent   = DB.get('bills').length;
+  const rsBadge = document.getElementById('badge-resale-items');
+  if (rsBadge) { const items = rsGetItems(); rsBadge.textContent = items.filter(i=>i.status!=='Sold').length; }
 }
 
 function renderSidebar() {
@@ -9685,6 +9844,7 @@ function renderAll() {
   renderTCGStaleAlerts();
   renderMacroTracker();
   renderFitnessStreak();
+  if (typeof rsRenderAll === 'function') rsRenderAll();
   renderSidebar(); updateBadges();
   refreshBackupBanner();
 }
@@ -18741,5 +18901,488 @@ window.bkRenderAll = bkRenderAll;
 
 })();
 </script>
+
+
+
+
+<script>
+// ── RESALE TRACKER ──────────────────────────────────────────────────────────
+var RS_ITEMS_KEY     = 'rs_items_v1';
+var RS_WATCH_KEY     = 'rs_watch_v1';
+var RS_CHALLENGE_KEY = 'rs_challenge_v1';
+
+function rsGetItems()       { try { return JSON.parse(localStorage.getItem(RS_ITEMS_KEY))     || []; } catch(e) { return []; } }
+function rsSaveItems(d)     { localStorage.setItem(RS_ITEMS_KEY,     JSON.stringify(d)); }
+function rsGetWatch()       { try { return JSON.parse(localStorage.getItem(RS_WATCH_KEY))      || []; } catch(e) { return []; } }
+function rsSaveWatch(d)     { localStorage.setItem(RS_WATCH_KEY,     JSON.stringify(d)); }
+function rsGetChallenge()   { try { return JSON.parse(localStorage.getItem(RS_CHALLENGE_KEY)) || {}; } catch(e) { return {}; } }
+function rsSaveChallenge(d) { localStorage.setItem(RS_CHALLENGE_KEY, JSON.stringify(d)); }
+function rsGetSettings()    { return { reinvest:0.35, crypto:0.10, stocks:0.20, takehome:0.35, targetROI:0.4, targetDays:30 }; }
+
+var rsCurrentTab = 'dashboard';
+var rsEditingId  = null;
+
+function rsSwitchTab(tab) {
+  rsCurrentTab = tab;
+  ['dashboard','log','watchlist','challenge','alloc'].forEach(function(t) {
+    var btn  = document.getElementById('rs-tab-' + t);
+    var view = document.getElementById('rs-view-' + t);
+    if (btn)  { if (t === tab) btn.classList.add('active'); else btn.classList.remove('active'); }
+    if (view) view.style.display = (t === tab) ? 'block' : 'none';
+  });
+  rsRenderTab(tab);
+}
+
+function rsRenderAll() { rsRenderTab(rsCurrentTab); }
+
+function rsRenderTab(tab) {
+  if (tab === 'dashboard')  rsRenderDashboard();
+  if (tab === 'log')        rsRenderLog();
+  if (tab === 'watchlist')  rsRenderWatchlist();
+  if (tab === 'challenge')  rsRenderChallenge();
+  if (tab === 'alloc')      rsRenderAlloc();
+}
+
+function rsCalcItem(i) {
+  var cost  = (parseFloat(i.cost)||0) + (parseFloat(i.gradeCost)||0) + (parseFloat(i.otherFees)||0);
+  var sale  = parseFloat(i.salePrice) || 0;
+  var fee   = parseFloat(i.feePct)    || 0;
+  var ship  = parseFloat(i.shipCost)  || 0;
+  var net   = sale - sale * fee - ship;
+  var profit = net - cost;
+  var roi    = cost > 0 ? profit / cost : 0;
+  var acq    = i.dateAcquired ? new Date(i.dateAcquired) : null;
+  var sld    = i.dateSold     ? new Date(i.dateSold)     : null;
+  var days   = (acq && sld)   ? Math.round((sld - acq) / 86400000) : null;
+  return Object.assign({}, i, { _cost: cost, netProceeds: net, profit: profit, roi: roi, daysHeld: days });
+}
+
+// ── Dashboard ───────────────────────────────────────────────────────────────
+function rsRenderDashboard() {
+  var items   = rsGetItems().map(rsCalcItem);
+  var sold    = items.filter(function(i) { return i.status === 'Sold'; });
+  var s       = rsGetSettings();
+  var now     = new Date();
+
+  var totalProfit  = sold.reduce(function(a,i) { return a + (i.profit||0); }, 0);
+  var totalCost    = sold.reduce(function(a,i) { return a + (i._cost||0); }, 0);
+  var overallROI   = totalCost > 0 ? totalProfit / totalCost : 0;
+  var avgDays      = sold.length > 0 ? sold.reduce(function(a,i){ return a+(i.daysHeld||0);},0)/sold.length : 0;
+  var thisMonth    = sold.filter(function(i){
+    var d = i.dateSold ? new Date(i.dateSold) : null;
+    return d && d.getMonth()===now.getMonth() && d.getFullYear()===now.getFullYear();
+  });
+  var monthProfit  = thisMonth.reduce(function(a,i){ return a+(i.profit||0); }, 0);
+
+  var grid = document.getElementById('rs-kpi-grid');
+  if (grid) {
+    grid.innerHTML =
+      '<div class="kpi-card"><div class="kpi-label">Total Profit</div>' +
+        '<div class="kpi-value" style="color:var(--green)">$' + totalProfit.toFixed(2) + '</div>' +
+        '<div class="kpi-sub">' + sold.length + ' items sold</div></div>' +
+      '<div class="kpi-card"><div class="kpi-label">Overall ROI</div>' +
+        '<div class="kpi-value" style="color:' + (overallROI>=s.targetROI?'var(--green)':overallROI>=0.2?'var(--amber)':'var(--red)') + '">' + (overallROI*100).toFixed(1) + '%</div>' +
+        '<div class="kpi-sub">target: ' + (s.targetROI*100).toFixed(0) + '%</div></div>' +
+      '<div class="kpi-card"><div class="kpi-label">This Month</div>' +
+        '<div class="kpi-value" style="color:var(--green)">$' + monthProfit.toFixed(2) + '</div>' +
+        '<div class="kpi-sub">' + thisMonth.length + ' sales</div></div>' +
+      '<div class="kpi-card"><div class="kpi-label">Avg Days Held</div>' +
+        '<div class="kpi-value" style="color:' + (avgDays<=s.targetDays?'var(--green)':'var(--amber)') + '">' + (sold.length ? Math.round(avgDays) : '—') + '</div>' +
+        '<div class="kpi-sub">target: \u2264' + s.targetDays + 'd</div></div>';
+  }
+
+  var splitEl = document.getElementById('rs-split-body');
+  if (splitEl) {
+    var totalReceived = totalCost + totalProfit;
+    var rows = [
+      { label:'Reinvest into inventory', pct:s.reinvest, color:'var(--blue)'  },
+      { label:'Crypto',                  pct:s.crypto,   color:'var(--amber)' },
+      { label:'Stocks / Index funds',    pct:s.stocks,   color:'var(--green)' },
+      { label:'Personal / take-home',    pct:s.takehome, color:'var(--text)'  },
+    ];
+    splitEl.innerHTML =
+      '<div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">' +
+        'Total received from ' + sold.length + ' sale' + (sold.length!==1?'s':'') + ': <strong style="color:var(--text)">$' + totalReceived.toFixed(2) + '</strong></div>' +
+      '<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:2px solid var(--border);font-size:12px">' +
+        '<span style="font-weight:600;color:var(--text)">\u21A9 Return cost basis to inventory</span>' +
+        '<span style="font-weight:700;color:var(--text)">$' + totalCost.toFixed(2) + '</span></div>' +
+      '<div style="font-size:10px;color:var(--text3);padding:5px 0 8px;border-bottom:1px solid var(--border)">Put it straight back in — keeps the business self-funding.</div>' +
+      '<div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin:8px 0 4px">Then split the profit (<strong style="color:var(--green)">$' + totalProfit.toFixed(2) + '</strong>):</div>' +
+      rows.map(function(r) {
+        return '<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--border);font-size:12px">' +
+          '<span style="color:' + r.color + '">' + r.label + '</span>' +
+          '<span style="color:var(--text3)">' + (r.pct*100).toFixed(0) + '% \u2192 <strong style="color:var(--text)">$' + (totalProfit*r.pct).toFixed(2) + '</strong></span></div>';
+      }).join('');
+  }
+
+  var monthlyEl = document.getElementById('rs-monthly-body');
+  if (monthlyEl) {
+    var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    var byMonth = [0,0,0,0,0,0,0,0,0,0,0,0];
+    sold.forEach(function(i) {
+      if (!i.dateSold) return;
+      var d = new Date(i.dateSold);
+      if (d.getFullYear() === now.getFullYear()) byMonth[d.getMonth()] += (i.profit||0);
+    });
+    var maxVal = Math.max.apply(null, byMonth.concat([1]));
+    monthlyEl.style.cssText = 'display:flex;align-items:flex-end;height:90px;gap:0';
+    monthlyEl.innerHTML = months.map(function(m, idx) {
+      var h = Math.round((byMonth[idx] / maxVal) * 60);
+      return '<div style="display:inline-flex;flex-direction:column;align-items:center;gap:3px;width:calc(100%/12)">' +
+        '<div style="font-size:9px;color:var(--text3)">' + (byMonth[idx]>0 ? '$'+Math.round(byMonth[idx]) : '') + '</div>' +
+        '<div style="width:14px;height:' + (h||2) + 'px;background:' + (byMonth[idx]>0?'var(--green)':'var(--border)') + ';border-radius:2px;margin-top:auto"></div>' +
+        '<div style="font-size:9px;color:var(--text3)">' + m + '</div></div>';
+    }).join('');
+  }
+}
+
+// ── Item Log ─────────────────────────────────────────────────────────────────
+function rsRenderLog() {
+  var items = rsGetItems().map(rsCalcItem);
+  var el    = document.getElementById('rs-log-body');
+  if (!el) return;
+  if (!items.length) {
+    el.innerHTML = '<div class="empty-state"><div class="es-icon">📦</div><div class="es-title">No items yet</div><div class="es-sub">Click "+ Log sale" to add your first flip</div></div>';
+    return;
+  }
+  var rows = items.map(function(i) {
+    var pColor = (i.profit||0) >= 0 ? 'var(--green)' : 'var(--red)';
+    var sColor = i.status==='Sold' ? 'var(--green)' : i.status==='Listed' ? 'var(--amber)' : 'var(--text3)';
+    var tr = document.createElement('tr');
+    tr.style.borderBottom = '1px solid var(--border)';
+    tr.innerHTML =
+      '<td style="padding:8px 16px;color:var(--text);max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + rsEsc(i.name) + '</td>' +
+      '<td style="padding:8px 8px;text-align:right;color:var(--text2)">$' + (i._cost||0).toFixed(2) + '</td>' +
+      '<td style="padding:8px 8px;text-align:right;color:var(--text2)">' + (i.salePrice ? '$'+parseFloat(i.salePrice).toFixed(2) : '—') + '</td>' +
+      '<td style="padding:8px 8px;text-align:right;color:var(--text2)">' + (i.status==='Sold' ? '$'+i.netProceeds.toFixed(2) : '—') + '</td>' +
+      '<td style="padding:8px 8px;text-align:right;color:' + pColor + '">' + (i.status==='Sold' ? (i.profit>=0?'+':'')+'$'+i.profit.toFixed(2) : '—') + '</td>' +
+      '<td style="padding:8px 8px;text-align:right;color:' + pColor + '">' + (i.status==='Sold' ? (i.roi*100).toFixed(1)+'%' : '—') + '</td>' +
+      '<td style="padding:8px 8px;text-align:right;color:var(--text3)">' + (i.daysHeld!==null&&i.daysHeld!==undefined ? i.daysHeld : '—') + '</td>' +
+      '<td style="padding:8px 8px"><span style="font-size:10px;font-weight:600;color:' + sColor + '">' + i.status + '</span></td>' +
+      '<td style="padding:8px 16px;white-space:nowrap"></td>';
+    // Use data attributes + event listeners to avoid onclick string escaping issues
+    var actionCell = tr.cells[tr.cells.length - 1];
+    var editBtn = document.createElement('button');
+    editBtn.className = 'btn btn-ghost btn-sm';
+    editBtn.style.fontSize = '10px';
+    editBtn.textContent = 'edit';
+    editBtn.setAttribute('data-rs-id', i.id);
+    editBtn.addEventListener('click', function() { rsEditItem(this.getAttribute('data-rs-id')); });
+    var delBtn = document.createElement('button');
+    delBtn.className = 'btn btn-ghost btn-sm';
+    delBtn.style.cssText = 'font-size:10px;color:var(--red)';
+    delBtn.textContent = '✕';
+    delBtn.setAttribute('data-rs-id', i.id);
+    delBtn.addEventListener('click', function() { rsDeleteItem(this.getAttribute('data-rs-id')); });
+    actionCell.appendChild(editBtn);
+    actionCell.appendChild(document.createTextNode(' '));
+    actionCell.appendChild(delBtn);
+    return tr;
+  });
+
+  el.innerHTML = '';
+  var table = document.createElement('table');
+  table.style.cssText = 'width:100%;border-collapse:collapse;font-size:11px';
+  var thead = document.createElement('thead');
+  thead.innerHTML = '<tr style="border-bottom:1px solid var(--border);color:var(--text3)">' +
+    '<th style="padding:8px 16px;text-align:left">Item</th>' +
+    '<th style="padding:8px 8px;text-align:right">Cost</th>' +
+    '<th style="padding:8px 8px;text-align:right">Sale</th>' +
+    '<th style="padding:8px 8px;text-align:right">Net</th>' +
+    '<th style="padding:8px 8px;text-align:right">Profit</th>' +
+    '<th style="padding:8px 8px;text-align:right">ROI</th>' +
+    '<th style="padding:8px 8px;text-align:right">Days</th>' +
+    '<th style="padding:8px 8px;text-align:left">Status</th>' +
+    '<th style="padding:8px 16px"></th></tr>';
+  var tbody = document.createElement('tbody');
+  rows.forEach(function(r) { tbody.appendChild(r); });
+  table.appendChild(thead);
+  table.appendChild(tbody);
+  el.appendChild(table);
+}
+
+// ── Watchlist ────────────────────────────────────────────────────────────────
+function rsRenderWatchlist() {
+  var items = rsGetWatch();
+  var el    = document.getElementById('rs-watchlist-body');
+  if (!el) return;
+  if (!items.length) {
+    el.innerHTML = '<div class="empty-state"><div class="es-icon">👀</div><div class="es-title">Nothing on the watchlist</div><div class="es-sub">Click "+ Watchlist item" to track something before you commit</div></div>';
+    return;
+  }
+  el.innerHTML = '';
+  var table = document.createElement('table');
+  table.style.cssText = 'width:100%;border-collapse:collapse;font-size:11px';
+  var thead = document.createElement('thead');
+  thead.innerHTML = '<tr style="border-bottom:1px solid var(--border);color:var(--text3)">' +
+    '<th style="padding:8px 16px;text-align:left">Item</th>' +
+    '<th style="padding:8px 8px;text-align:right">Ask</th>' +
+    '<th style="padding:8px 8px;text-align:right">Target buy</th>' +
+    '<th style="padding:8px 8px;text-align:right">Est. resale</th>' +
+    '<th style="padding:8px 8px;text-align:right">Est. margin</th>' +
+    '<th style="padding:8px 8px;text-align:right">Est. ROI</th>' +
+    '<th style="padding:8px 8px;text-align:left">Status</th>' +
+    '<th style="padding:8px 16px"></th></tr>';
+  var tbody = document.createElement('tbody');
+  items.forEach(function(w) {
+    var target = parseFloat(w.targetPrice) || 0;
+    var resale = parseFloat(w.resaleValue) || 0;
+    var fee    = parseFloat(w.feePct)      || 0;
+    var margin = resale * (1 - fee) - target;
+    var roi    = target > 0 ? margin / target : 0;
+    var rColor = roi >= 0.4 ? 'var(--green)' : roi >= 0.2 ? 'var(--amber)' : 'var(--red)';
+    var tr = document.createElement('tr');
+    tr.style.borderBottom = '1px solid var(--border)';
+    tr.innerHTML =
+      '<td style="padding:8px 16px;color:var(--text)">' + rsEsc(w.name) + '<br><span style="font-size:10px;color:var(--text3)">' + rsEsc(w.source||'') + '</span></td>' +
+      '<td style="padding:8px 8px;text-align:right;color:var(--text2)">'  + (w.askPrice  ? '$'+parseFloat(w.askPrice).toFixed(2)  : '—') + '</td>' +
+      '<td style="padding:8px 8px;text-align:right;color:var(--blue)">'   + (target ? '$'+target.toFixed(2) : '—') + '</td>' +
+      '<td style="padding:8px 8px;text-align:right;color:var(--text2)">'  + (resale ? '$'+resale.toFixed(2) : '—') + '</td>' +
+      '<td style="padding:8px 8px;text-align:right;color:' + rColor + '">' + (margin ? '$'+margin.toFixed(2) : '—') + '</td>' +
+      '<td style="padding:8px 8px;text-align:right;color:' + rColor + '">' + (roi ? (roi*100).toFixed(1)+'%' : '—') + '</td>' +
+      '<td style="padding:8px 8px;font-size:10px;color:var(--text3)">'    + rsEsc(w.status||'Watching') + '</td>' +
+      '<td style="padding:8px 16px;white-space:nowrap"></td>';
+    var actionCell = tr.cells[tr.cells.length - 1];
+    var buyBtn = document.createElement('button');
+    buyBtn.className = 'btn btn-ghost btn-sm';
+    buyBtn.style.cssText = 'font-size:10px;color:var(--green)';
+    buyBtn.textContent = '→ bought';
+    buyBtn.setAttribute('data-rs-id', w.id);
+    buyBtn.addEventListener('click', function() { rsMoveWatchToLog(this.getAttribute('data-rs-id')); });
+    var delBtn = document.createElement('button');
+    delBtn.className = 'btn btn-ghost btn-sm';
+    delBtn.style.cssText = 'font-size:10px;color:var(--red)';
+    delBtn.textContent = '✕';
+    delBtn.setAttribute('data-rs-id', w.id);
+    delBtn.addEventListener('click', function() { rsDeleteWatch(this.getAttribute('data-rs-id')); });
+    actionCell.appendChild(buyBtn);
+    actionCell.appendChild(document.createTextNode(' '));
+    actionCell.appendChild(delBtn);
+    tbody.appendChild(tr);
+  });
+  table.appendChild(thead);
+  table.appendChild(tbody);
+  el.appendChild(table);
+}
+
+// ── 30-Day Challenge ─────────────────────────────────────────────────────────
+function rsRenderChallenge() {
+  var data  = rsGetChallenge();
+  var grid  = document.getElementById('rs-challenge-grid');
+  var stats = document.getElementById('rs-challenge-stats');
+  if (!grid) return;
+  grid.innerHTML = '';
+  for (var d = 1; d <= 30; d++) {
+    var dd      = data[d] || {};
+    var checked = (dd.sourced?1:0) + (dd.listed?1:0) + (dd.sold?1:0);
+    var color   = checked===3 ? 'var(--green)' : checked>0 ? 'var(--amber)' : 'var(--border)';
+    var cell    = document.createElement('div');
+    cell.style.cssText = 'border:1px solid '+color+';border-radius:8px;padding:8px;text-align:center;cursor:pointer';
+    cell.innerHTML     = '<div style="font-size:11px;font-weight:600;color:var(--text2)">Day '+d+'</div>' +
+                         '<div style="font-size:10px;color:var(--text3);margin-top:2px">'+(dd.sourced?'📦':'·')+' '+(dd.listed?'🏷':'·')+' '+(dd.sold?'💰':'·')+'</div>';
+    (function(day) {
+      cell.addEventListener('click', function() { rsToggleDay(day); });
+    }(d));
+    grid.appendChild(cell);
+  }
+  var sourced=0, listed=0, sold2=0;
+  for (var k in data) { if(data[k].sourced) sourced++; if(data[k].listed) listed++; if(data[k].sold) sold2++; }
+  if (stats) stats.innerHTML =
+    '<div style="display:flex;gap:24px;font-size:12px;color:var(--text2);padding-top:8px">' +
+    '<span>📦 Days sourced: <strong>'+sourced+'</strong></span>' +
+    '<span>🏷 Days listed: <strong>'+listed+'</strong></span>' +
+    '<span>💰 Days sold: <strong>'+sold2+'</strong></span></div>' +
+    '<div style="font-size:10px;color:var(--text3);margin-top:4px">Click any day to cycle: sourced → listed → sold → clear</div>';
+}
+
+function rsToggleDay(day) {
+  var data = rsGetChallenge();
+  var d    = data[day] || {};
+  if      (!d.sourced) { d.sourced = true; }
+  else if (!d.listed)  { d.listed  = true; }
+  else if (!d.sold)    { d.sold    = true; }
+  else                 { delete data[day]; rsSaveChallenge(data); rsRenderChallenge(); return; }
+  data[day] = d;
+  rsSaveChallenge(data);
+  rsRenderChallenge();
+}
+
+// ── Allocation ───────────────────────────────────────────────────────────────
+function rsRenderAlloc() {
+  var items  = rsGetItems().map(rsCalcItem);
+  var sold   = items.filter(function(i) { return i.status === 'Sold'; });
+  var profit = sold.reduce(function(a,i) { return a+(i.profit||0); }, 0);
+  var s      = rsGetSettings();
+  var ce     = document.getElementById('rs-crypto-body');
+  if (ce) ce.innerHTML =
+    '<div style="font-size:12px;color:var(--text2);margin-bottom:10px">' +
+    (s.crypto*100).toFixed(0)+'% of total profit → <strong style="color:var(--amber)">$'+(profit*s.crypto).toFixed(2)+'</strong> suggested</div>' +
+    '<div style="font-size:11px;color:var(--text3)">Log crypto purchases in the Crypto Portfolio section — this is the suggested amount from your profit split.</div>';
+  var se = document.getElementById('rs-stock-body');
+  if (se) se.innerHTML =
+    '<div style="font-size:12px;color:var(--text2);margin-bottom:10px">' +
+    (s.stocks*100).toFixed(0)+'% of total profit → <strong style="color:var(--green)">$'+(profit*s.stocks).toFixed(2)+'</strong> suggested</div>' +
+    '<div style="font-size:11px;color:var(--text3)">Track in your brokerage. Updates automatically as you log more sales.</div>';
+}
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+function rsEsc(str) {
+  return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Add / Edit Item Modal ────────────────────────────────────────────────────
+function rsOpenAddItemModal(id) {
+  rsEditingId = id || null;
+  var modal   = document.getElementById('rs-add-modal');
+  var title   = document.getElementById('rs-add-modal-title');
+  if (!modal) return;
+  if (id) {
+    var item = rsGetItems().find(function(i) { return i.id === id; });
+    if (!item) return;
+    title.textContent = 'Edit Item';
+    document.getElementById('rs-item-name').value      = item.name         || '';
+    document.getElementById('rs-item-category').value  = item.category     || '';
+    document.getElementById('rs-item-source').value    = item.source       || '';
+    document.getElementById('rs-item-date-acq').value  = item.dateAcquired || '';
+    document.getElementById('rs-item-cost').value      = item.cost         || '';
+    document.getElementById('rs-item-grade').value     = item.gradeCost    || '';
+    document.getElementById('rs-item-fees').value      = item.otherFees    || '';
+    document.getElementById('rs-item-status').value    = item.status       || 'Active';
+    document.getElementById('rs-item-date-sold').value = item.dateSold     || '';
+    document.getElementById('rs-item-sale').value      = item.salePrice    || '';
+    document.getElementById('rs-item-fee-pct').value   = item.feePct != null ? item.feePct : '';
+    document.getElementById('rs-item-ship').value      = item.shipCost     || '';
+    document.getElementById('rs-item-notes').value     = item.notes        || '';
+  } else {
+    title.textContent = 'Log Sale / Purchase';
+    ['rs-item-name','rs-item-source','rs-item-cost','rs-item-grade','rs-item-fees',
+     'rs-item-date-acq','rs-item-date-sold','rs-item-sale','rs-item-ship','rs-item-fee-pct','rs-item-notes']
+      .forEach(function(fid) { var el = document.getElementById(fid); if (el) el.value = ''; });
+    document.getElementById('rs-item-status').value = 'Active';
+  }
+  rsToggleSoldFields();
+  modal.classList.add('open');
+}
+
+function rsCloseAddItemModal() {
+  var modal = document.getElementById('rs-add-modal');
+  if (modal) modal.classList.remove('open');
+  rsEditingId = null;
+}
+
+function rsToggleSoldFields() {
+  var sel = document.getElementById('rs-item-status');
+  var sf  = document.getElementById('rs-sold-fields');
+  if (sf && sel) sf.style.display = sel.value === 'Sold' ? 'block' : 'none';
+}
+
+function rsSaveItem() {
+  var nameEl = document.getElementById('rs-item-name');
+  var name   = (nameEl ? nameEl.value : '').trim();
+  if (!name) { showToast('Enter an item name', 'error'); return; }
+  var item = {
+    id:           rsEditingId || genId(),
+    name:         name,
+    category:     document.getElementById('rs-item-category').value,
+    source:       document.getElementById('rs-item-source').value.trim(),
+    dateAcquired: document.getElementById('rs-item-date-acq').value,
+    cost:         parseFloat(document.getElementById('rs-item-cost').value)     || 0,
+    gradeCost:    parseFloat(document.getElementById('rs-item-grade').value)    || 0,
+    otherFees:    parseFloat(document.getElementById('rs-item-fees').value)     || 0,
+    status:       document.getElementById('rs-item-status').value,
+    dateSold:     document.getElementById('rs-item-date-sold').value,
+    salePrice:    parseFloat(document.getElementById('rs-item-sale').value)     || 0,
+    feePct:       parseFloat(document.getElementById('rs-item-fee-pct').value)  || 0,
+    shipCost:     parseFloat(document.getElementById('rs-item-ship').value)     || 0,
+    notes:        document.getElementById('rs-item-notes').value.trim(),
+  };
+  var c = rsCalcItem(item);
+  item.profit = c.profit; item.roi = c.roi; item.netProceeds = c.netProceeds; item.daysHeld = c.daysHeld;
+  var items = rsGetItems();
+  if (rsEditingId) {
+    var idx = items.findIndex(function(i) { return i.id === rsEditingId; });
+    if (idx > -1) items[idx] = item; else items.unshift(item);
+  } else {
+    items.unshift(item);
+  }
+  rsSaveItems(items);
+  rsCloseAddItemModal();
+  rsRenderAll();
+  showToast(name + (rsEditingId ? ' updated' : ' logged'));
+}
+
+function rsEditItem(id)   { rsOpenAddItemModal(id); }
+
+function rsDeleteItem(id) {
+  var items = rsGetItems();
+  var item  = items.find(function(i) { return i.id === id; });
+  if (!item || !confirm('Remove "' + item.name + '" from your log?')) return;
+  rsSaveItems(items.filter(function(i) { return i.id !== id; }));
+  rsRenderAll();
+  showToast(item.name + ' removed');
+}
+
+// ── Watchlist CRUD ───────────────────────────────────────────────────────────
+function rsOpenWatchlistModal() {
+  ['rs-w-item','rs-w-cat','rs-w-src','rs-w-notes'].forEach(function(fid) {
+    var el = document.getElementById(fid); if (el) el.value = '';
+  });
+  ['rs-w-ask','rs-w-target','rs-w-resale'].forEach(function(fid) {
+    var el = document.getElementById(fid); if (el) el.value = '';
+  });
+  var fee = document.getElementById('rs-w-fee'); if (fee) fee.value = '0';
+  var modal = document.getElementById('rs-watch-modal'); if (modal) modal.classList.add('open');
+}
+
+function rsSaveWatchItem() {
+  var nameEl = document.getElementById('rs-w-item');
+  var name   = (nameEl ? nameEl.value : '').trim();
+  if (!name) { showToast('Enter an item name', 'error'); return; }
+  var item = {
+    id:          genId(),
+    name:        name,
+    category:    document.getElementById('rs-w-cat').value.trim(),
+    source:      document.getElementById('rs-w-src').value.trim(),
+    dateAdded:   new Date().toISOString().slice(0,10),
+    askPrice:    parseFloat(document.getElementById('rs-w-ask').value)    || 0,
+    targetPrice: parseFloat(document.getElementById('rs-w-target').value) || 0,
+    resaleValue: parseFloat(document.getElementById('rs-w-resale').value) || 0,
+    feePct:      parseFloat(document.getElementById('rs-w-fee').value)    || 0,
+    notes:       document.getElementById('rs-w-notes').value.trim(),
+    status:      'Watching',
+  };
+  var watch = rsGetWatch();
+  watch.unshift(item);
+  rsSaveWatch(watch);
+  var modal = document.getElementById('rs-watch-modal'); if (modal) modal.classList.remove('open');
+  if (rsCurrentTab === 'watchlist') rsRenderWatchlist();
+  showToast(name + ' added to watchlist');
+}
+
+function rsDeleteWatch(id) {
+  var watch = rsGetWatch();
+  var item  = watch.find(function(w) { return w.id === id; });
+  if (!item || !confirm('Remove "' + item.name + '" from watchlist?')) return;
+  rsSaveWatch(watch.filter(function(w) { return w.id !== id; }));
+  rsRenderWatchlist();
+}
+
+function rsMoveWatchToLog(id) {
+  var watch = rsGetWatch();
+  var item  = watch.find(function(w) { return w.id === id; });
+  if (!item) return;
+  document.getElementById('rs-item-name').value    = item.name;
+  document.getElementById('rs-item-category').value= item.category || '';
+  document.getElementById('rs-item-source').value  = item.source   || '';
+  document.getElementById('rs-item-cost').value    = item.targetPrice || item.askPrice || '';
+  document.getElementById('rs-item-status').value  = 'Active';
+  rsToggleSoldFields();
+  var modal = document.getElementById('rs-add-modal'); if (modal) modal.classList.add('open');
+  document.getElementById('rs-add-modal-title').textContent = 'Log Purchase (from watchlist)';
+  rsSaveWatch(watch.filter(function(w) { return w.id !== id; }));
+  showToast(item.name + ' moved to log — fill in details and save');
+  rsSwitchTab('log');
+}
+// ── END RESALE TRACKER ───────────────────────────────────────────────────────
+</script>
 </body>
-</html>
